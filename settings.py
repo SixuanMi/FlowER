@@ -31,21 +31,21 @@ class Args:
     result_path = os.environ.get("RESULT_PATH")
     data_name = f"{DATA_NAME}"
     log_file = f"FlowER"
-    load_from = ""
-    # resume = True
-    # load_from = f"{model_path}{MODEL_NAME}"
+    load_from = os.environ.get("LOAD_FROM", "")
+    resume = os.environ.get("RESUME", "0") in ["1", "true", "True"]
+    # load_from = f"{model_path}{MODEL_NAME}"  # legacy option
 
     backend = "nccl"
     num_workers = NUM_WORKERS
     emb_dim = int(os.environ.get("EMB_DIM"))
-    enc_num_layers = 12
-    post_processing_layers = 1
-    enc_heads = 32
-    enc_filter_size = 2048
-    dropout = 0.0
-    attn_dropout = 0.0
-    rel_pos = "emb_only"
-    shared_attention_layer = 0
+    enc_num_layers = int(os.environ.get("ENC_NUM_LAYERS", 12))
+    post_processing_layers = int(os.environ.get("POST_PROCESSING_LAYERS", 1))
+    enc_heads = int(os.environ.get("ENC_HEADS", 32))
+    enc_filter_size = int(os.environ.get("ENC_FILTER_SIZE", 2048))
+    dropout = float(os.environ.get("DROPOUT", 0.0))
+    attn_dropout = float(os.environ.get("ATTN_DROPOUT", 0.0))
+    rel_pos = os.environ.get("REL_POS", "emb_only")
+    shared_attention_layer = int(os.environ.get("SHARED_ATTENTION_LAYER", 0))
     sigma = float(os.environ.get("SIGMA"))
     train_batch_size = (TRAIN_BATCH_SIZE / ACCUMULATION_COUNT / NUM_GPU / NUM_NODES)
     val_batch_size = (VAL_BATCH_SIZE / ACCUMULATION_COUNT / NUM_GPU / NUM_NODES)
@@ -61,7 +61,7 @@ class Args:
 
 
     epoch = int(os.environ.get("EPOCH", 100))
-    max_steps = 3000000
+    max_steps = int(os.environ.get("MAX_STEPS", 3000000))
     accumulation_count = ACCUMULATION_COUNT
     save_iter = int(os.environ.get("SAVE_ITER", 30000))
     log_iter = int(os.environ.get("LOG_ITER", 100))
