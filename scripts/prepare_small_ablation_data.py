@@ -50,6 +50,18 @@ def mol_symbol_tuple(smiles: str):
     return tuple(sorted({normalize_element(atom.GetSymbol()) for atom in mol.GetAtoms()}))
 
 
+def remap_atom_map_from_one(smiles: str):
+    """Return a SMILES with atom-map numbers remapped to contiguous 1..N."""
+    mol = Chem.MolFromSmiles(smiles, PS)
+    if mol is None:
+        return None
+    for idx, atom in enumerate(mol.GetAtoms(), start=1):
+        atom.SetAtomMapNum(idx)
+    remapped = Chem.MolToSmiles(mol, isomericSmiles=False, allHsExplicit=True)
+    # Ensure output is parseable.
+    return remapped if Chem.MolFromSmiles(remapped, PS) is not None else None
+
+
 def reaction_symbol_set(rxn: str):
     reactants, products = rxn.split(">>", 1)
     reactant_syms = mol_symbol_tuple(reactants)
@@ -144,6 +156,18 @@ def unique_molecules_from_reactions(lines: Sequence[str]) -> List[str]:
                 if mol:
                     mol_set.add(mol)
     return list(mol_set)
+
+
+def remap_and_dedupe_molecules(molecules: Iterable[str]) -> Tuple[List[str], int]:
+    remapped_set = set()
+    parse_failed = 0
+    for mol in molecules:
+        remapped = remap_atom_map_from_one(mol)
+        if remapped is None:
+            parse_failed += 1
+            continue
+        remapped_set.add(remapped)
+    return list(remapped_set), parse_failed
 
 
 def filter_molecules_by_elements(
@@ -246,6 +270,8 @@ def main() -> None:
     # Build pretrain corpora from sampled train/val reaction splits only.
     pretrain_train_mols = unique_molecules_from_reactions(sampled_splits["train"])
     pretrain_val_mols = unique_molecules_from_reactions(sampled_splits["val"])
+    pretrain_train_mols, pretrain_train_remap_failed = remap_and_dedupe_molecules(pretrain_train_mols)
+    pretrain_val_mols, pretrain_val_remap_failed = remap_and_dedupe_molecules(pretrain_val_mols)
 
     pretrain_train_mols, pretrain_train_disallowed, pretrain_train_parse_failed = filter_molecules_by_elements(
         pretrain_train_mols, allowed
@@ -287,6 +313,8 @@ def main() -> None:
             "pretrain_val_mols": len(pretrain_val_mols),
             "pretrain_train_reaction_lines": len(pretrain_train_rxn),
             "pretrain_val_reaction_lines": len(pretrain_val_rxn),
+            "pretrain_train_remap_failed_mols": pretrain_train_remap_failed,
+            "pretrain_val_remap_failed_mols": pretrain_val_remap_failed,
             "pretrain_train_rdkit_parse_failed_mols": pretrain_train_parse_failed,
             "pretrain_val_rdkit_parse_failed_mols": pretrain_val_parse_failed,
             "pretrain_train_top_disallowed_elements": pretrain_train_disallowed.most_common(20),
