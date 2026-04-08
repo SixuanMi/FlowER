@@ -10,7 +10,7 @@ from utils.data_utils import ReactionDataset, BEmatrix_to_mol, ps
 from utils.rounding import saferound_tensor
 import torch.distributed as dist
 from train import init_model, init_loader
-from utils.train_utils import log_rank_0, setup_logger, log_args
+from utils.train_utils import log_rank_0, setup_logger, log_args, set_seed
 from settings import Args
 from collections import defaultdict
 import time
@@ -250,6 +250,11 @@ def main(args):
         dist.init_process_group(backend=args.backend, init_method='env://', timeout=datetime.timedelta(0, 7200))
         torch.cuda.set_device(args.local_rank)
         torch.backends.cudnn.benchmark = True
+
+    rank_offset = args.local_rank if args.local_rank != -1 else 0
+    run_seed = int(args.seed) + int(rank_offset)
+    set_seed(run_seed)
+    log_rank_0(f"Using random seed: {run_seed}")
 
     if args.do_validate:
         phase = "valid"

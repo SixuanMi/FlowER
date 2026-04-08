@@ -33,6 +33,7 @@ class Args:
     log_file = f"FlowER"
     load_from = os.environ.get("LOAD_FROM", "")
     resume = os.environ.get("RESUME", "0") in ["1", "true", "True"]
+    seed = int(os.environ.get("SEED", 1))
     # load_from = f"{model_path}{MODEL_NAME}"  # legacy option
 
     backend = "nccl"

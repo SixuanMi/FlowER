@@ -96,3 +96,54 @@ sh scripts/run_pretrain_ablation_small.sh eval
 
 ---
 状态：方案已落地为可执行脚本，待完整训练后填充结果。
+
+## 3 Seed 一键总控（3x3）
+已新增：
+`scripts/run_pretrain_ablation_multiseed.sh`
+
+默认行为：
+1. seeds: `1 2 3`
+2. 每个 seed 训练四个实验目录：
+   - 预训练：`pretrain`（用于后续 finetune 初始化）
+   - `scratch20k`
+   - `finetune40k`（从对应 seed 的 pretrain ckpt 加载）
+   - `scratch40k`
+3. 对每个 seed 执行全量测试评估（`compare_ablation_eval.sh`）。
+4. 自动生成跨 seed 汇总报告。
+
+### 一键运行
+```bash
+sh scripts/run_pretrain_ablation_multiseed.sh
+```
+
+### 常用可选参数
+```bash
+SEEDS="1 2 3" \
+EXP_PREFIX=ablation_3x3 \
+PRETRAIN_STEPS=20000 \
+SCRATCH_STEPS=20000 \
+FINETUNE_STEPS=40000 \
+SCRATCH_LONG_STEPS=40000 \
+sh scripts/run_pretrain_ablation_multiseed.sh
+```
+
+### 只重做评估和报告（不重训）
+```bash
+SKIP_TRAIN=1 sh scripts/run_pretrain_ablation_multiseed.sh
+```
+
+### 强制覆盖重跑
+```bash
+FORCE_RERUN=1 sh scripts/run_pretrain_ablation_multiseed.sh
+```
+
+## 自动报告输出
+总控脚本结束后会在：
+`results/<data_name>/<RUN_GROUP>/`
+生成：
+1. `raw_per_seed.tsv`
+2. `aggregate_by_label.tsv`
+3. `report.md`
+
+并且每个 seed 的对比目录会保留为：
+`results/<data_name>/<RUN_GROUP>_seed{seed}/`

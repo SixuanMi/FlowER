@@ -137,6 +137,10 @@ def main(args):
     device = args.device
 
     init_dist(args)
+    rank_offset = args.local_rank if args.local_rank != -1 else 0
+    run_seed = int(args.seed) + int(rank_offset)
+    set_seed(run_seed)
+    log_rank_0(f"Using random seed: {run_seed}")
     log_args(args, 'training')
     model, flow, state = init_model(args)
     total_step = state["total_step"] if state else 0
